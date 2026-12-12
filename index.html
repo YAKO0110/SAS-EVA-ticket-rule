@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>北歐航空（SAS）× 長榮聯程機票｜查詢與討論看板</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif; background-color: #f8fafc; }
+    .whitespace-pre-line { white-space: pre-line; }
+  </style>
+</head>
+<body class="text-slate-800 pb-16">
+
+  <!-- 頂部導覽列 -->
+  <header class="bg-slate-900 text-white shadow-md sticky top-0 z-20">
+    <div class="max-w-5xl mx-auto px-4 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="bg-blue-600 text-xs font-bold px-2 py-0.5 rounded">117 單一聯程票</span>
+          <h1 class="text-lg sm:text-xl font-bold tracking-wide">SAS × 長榮航空｜貴賓室、行李與選位查詢</h1>
+        </div>
+        <p id="syncStatusText" class="text-xs text-slate-300 mt-1">正在檢查 Google 雲端試算表連線狀態...</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="seedCloudBtn" onclick="seedDefaultToCloud()" class="hidden bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold px-3 py-2 rounded-lg transition shadow cursor-pointer">
+          ⬆️ 同步預設資料至雲端
+        </button>
+        <button onclick="fetchData()" class="bg-slate-700 hover:bg-slate-600 text-xs px-3 py-2 rounded-lg transition flex items-center gap-1 cursor-pointer">
+          🔄 重新整理
+        </button>
+        <button onclick="toggleModal('addItemModal')" class="bg-blue-600 hover:bg-blue-500 text-xs font-semibold px-3.5 py-2 rounded-lg transition shadow cursor-pointer">
+          ＋ 新增事項
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 mt-6 space-y-8">
+
+    <!-- 雲端狀態提示橫幅 -->
+    <div id="cloudNoticeBanner" class="hidden bg-amber-50 border border-amber-200 text-amber-900 px-4 py-3 rounded-xl text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div>
+        <span class="font-bold">💡 偵測到 Google Sheets 尚未寫入資料：</span>
+        目前已先為您載入內建的完整機票與貴賓室整理清單，點擊右側按鈕即可將這 11 筆資料一鍵寫入您的 Google 試算表。
+      </div>
+      <button onclick="seedDefaultToCloud()" class="shrink-0 bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold px-4 py-2 rounded-lg transition cursor-pointer">
+        一鍵寫入 Google Sheets
+      </button>
+    </div>
+
+    <!-- 搜尋與分類篩選列 -->
+    <section class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex flex-col md:flex-row gap-3 justify-between">
+      <div class="flex flex-wrap gap-2" id="categoryTabs">
+        <button data-cat="ALL" class="cat-btn bg-slate-900 text-white px-3 py-1.5 rounded-lg text-sm font-medium cursor-pointer">全部事項</button>
+        <button data-cat="行李直掛" class="cat-btn bg-slate-100 text-slate-700 hover:bg-slate-200 px-3 py-1.5 rounded-lg text-sm font-medium cursor-pointer">🧳 行李直掛</button>
+        <button data-cat="貴賓室權限" class="cat-btn bg-slate-100 text-slate-700 hover:bg-slate-200 px-3 py-1.5 rounded-lg text-sm font-medium cursor-pointer">🛋️ 貴賓室權限</button>
+        <button data-cat="龍騰卡指引" class="cat-btn bg-slate-100 text-slate-700 hover:bg-slate-200 px-3 py-1.5 rounded-lg text-sm font-medium cursor-pointer">💳 龍騰卡指引</button>
+        <button data-cat="選位與訂位" class="cat-btn bg-slate-100 text-slate-700 hover:bg-slate-200 px-3 py-1.5 rounded-lg text-sm font-medium cursor-pointer">💺 選位與訂位</button>
+        <button data-cat="其他事項" class="cat-btn bg-slate-100 text-slate-700 hover:bg-slate-200 px-3 py-1.5 rounded-lg text-sm font-medium cursor-pointer">📌 其他增訂</button>
+      </div>
+      <div class="relative w-full md:w-64">
+        <input type="text" id="searchInput" oninput="renderItems()" placeholder="搜尋機場、航班、貴賓室..."
+          class="w-full pl-9 pr-3 py-1.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        <span class="absolute left-3 top-2 text-slate-400 text-sm">🔍</span>
+      </div>
+    </section>
+
+    <!-- 事項卡片列表 -->
+    <section id="itemsContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4"></section>
+
+    <!-- 意見欄位與討論區 -->
+    <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 sm:p-6">
+      <div class="border-b border-slate-100 pb-4 mb-5">
+        <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+          💬 旅伴意見與增訂討論區
+        </h2>
+        <p class="text-xs text-slate-500 mt-1">有確認到長榮/SAS訂位代號、想討論羽田過夜方案，或需補充新規定，請直接在此留言同步至雲端。</p>
+      </div>
+
+      <!-- 留言表單 -->
+      <form id="commentForm" onsubmit="submitComment(event)" class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3 mb-6">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">留言人</label>
+            <input type="text" id="commentAuthor" required placeholder="例如：Jacob / 旅伴A"
+              class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">討論主題</label>
+            <select id="commentTopic"
+              class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <option value="行李直掛 / 羽田過夜">行李直掛 / 羽田過夜</option>
+              <option value="貴賓室 / 龍騰卡確認">貴賓室 / 龍騰卡確認</option>
+              <option value="訂位代號 / 選位與選餐">訂位代號 / 選位與選餐</option>
+              <option value="增訂其他待辦事項">增訂其他待辦事項</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">意見內容</label>
+          <textarea id="commentContent" rows="3" required placeholder="輸入討論內容、備註或需補充的事項..."
+            class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+        </div>
+        <div class="flex justify-end">
+          <button type="submit" id="commentSubmitBtn"
+            class="bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium px-5 py-2 rounded-lg transition cursor-pointer">
+            送出討論留言
+          </button>
+        </div>
+      </form>
+
+      <!-- 留言列表 -->
+      <div id="commentsContainer" class="space-y-3"></div>
+    </section>
+
+  </main>
+
+  <!-- 新增事項 Modal -->
+  <div id="addItemModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4">
+      <div class="flex justify-between items-center border-b pb-3">
+        <h3 class="text-lg font-bold text-slate-900">＋ 新增查詢事項（同步至雲端）</h3>
+        <button onclick="toggleModal('addItemModal')" class="text-slate-400 hover:text-slate-600 text-xl cursor-pointer">&times;</button>
+      </div>
+      <form id="addItemForm" onsubmit="submitNewItem(event)" class="space-y-3">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">分類</label>
+            <select id="itemCategory" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm">
+              <option value="行李直掛">行李直掛</option>
+              <option value="貴賓室權限">貴賓室權限</option>
+              <option value="龍騰卡指引">龍騰卡指引</option>
+              <option value="選位與訂位">選位與訂位</option>
+              <option value="其他事項" selected>其他事項</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">狀態標籤</label>
+            <input type="text" id="itemStatus" placeholder="例如：已確認 / 待辦事項" value="待確認"
+              class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">標題 / 航段</label>
+          <input type="text" id="itemTitle" required placeholder="例如：羽田機場過夜飯店預約確認"
+            class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">日期 / 時間（選填）</label>
+          <input type="text" id="itemTime" placeholder="例如：6/11 20:30 抵達羽田"
+            class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">詳細內容與注意事項</label>
+          <textarea id="itemDetails" rows="4" required placeholder="輸入完整說明、訂位代號或注意事項..."
+            class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"></textarea>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="toggleModal('addItemModal')" class="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-lg cursor-pointer">取消</button>
+          <button type="submit" id="itemSubmitBtn" class="bg-blue-600 hover:bg-blue-500 text-white text-sm font-medium px-5 py-2 rounded-lg cursor-pointer">儲存並同步</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbzNodp2qN6PR_4xcWHIx0cU49DkqoaX5EtYj0s4qQKcoOsJlkH88FM-EmuRqL2_SQ46/exec';
+
+    // 內建完整初始資料
+    const DEFAULT_ITEMS = [
+      {
+        id: '1',
+        category: '行李直掛',
+        title: '去程行李（6/11 松山 TSA → 羽田 HND → 哥本哈根 CPH）',
+        timeInfo: '6/11 16:20 出發',
+        status: '需現場確認',
+        details: '• 開票性質：全航段開在北歐航空（117 開頭）同一組 13 碼電子機票號碼下，屬於單一聯程機票（Single Ticket），享有完整轉機保障。\n• 羽田跨夜停留 14 小時 45 分（超過 12 小時），部分地勤系統需先提領行李。\n• 建議做法：6/11 在松山機場報到時，向長榮櫃檯確認能否直接過夜直掛至哥本哈根；若打算入境東京住宿，也可主動請櫃檯先掛到羽田（HND）方便取用過夜物品。',
+        updatedAt: '2026-12-13'
+      },
+      {
+        id: '2',
+        category: '行李直掛',
+        title: '回程行李（6/25 米蘭 MXP → 哥本哈根 CPH → 羽田 HND → 松山 TSA）',
+        timeInfo: '6/25 09:20 出發',
+        status: '可直接直掛',
+        details: '• 可在米蘭報到時直接要求「行李直掛最終目的地台北松山（TSA）」。\n• 6/26 早上抵達羽田 T3 後免入境日本，直接走「國際線轉機（International Transfer）」安檢通道前往貴賓室與登機門。',
+        updatedAt: '2026-12-13'
+      },
+      {
+        id: '3',
+        category: '貴賓室權限',
+        title: '第 1 程：台北松山（TSA）T1｜長榮 BR190（商務艙 D）',
+        timeInfo: '6/11 16:20',
+        status: '可使用',
+        details: '憑長榮商務艙登機證免費進入松山機場長榮貴賓室。',
+        updatedAt: '2026-12-13'
+      },
+      {
+        id: '4',
+        category: '貴賓室權限',
+        title: '第 2 程：東京羽田（HND）T3｜北歐 SK984（商務艙 Z）',
+        timeInfo: '6/12 11:05',
+        status: '可使用',
+        details: '憑 SAS 長程商務艙登機證使用羽田 T3 合作貴賓室（如 ANA Lounge）。',
+        updatedAt: '2026-12-13'
+      },
+      {
+        id: '5',
+        category: '貴賓室權限',
+        title: '第 2 程：哥本哈根（CPH）T3｜北歐 SK687（豪經艙 Z）',
+        timeInfo: '6/13 17:00',
+        status: '高機率不可用',
+        details: '停留 23h30m 屬「隔日出發」，不適用當日轉機規則；建議改用龍騰卡貴賓室（T2 申根區 Aspire Lounge）。',
+        updatedAt: '2026-12-13'
+      },
+      {
+        id: '6',
+        category: '貴賓室權限',
+        title: '第 3 程：米蘭馬班塞（MXP）T1｜北歐 SK684（豪經艙 Z）',
+        timeInfo: '6/25 09:20',
+        status: '可能受限',
+        details: 'MXP 為第三方合約貴賓室，通常只認「當段登機證印有 Business」；建議先出示後段 SK983 商務艙登機證爭取免費入場，若被拒再備妥龍騰卡。',
+        updatedAt: '2026-12-13'
+      },
+      {
+        id: '7',
+        category: '貴賓室權限',
+        title: '第 3 程：哥本哈根（CPH）T3｜北歐 SK983（商務艙 Z）',
+        timeInfo: '6/25 12:45',
+        status: '可使用',
+        details: '當日轉機（1h20m）銜接長程商務艙，可直接進入 T3 的 SAS Lounge。',
+        updatedAt: '2026-12-13'
+      },
+      {
+        id: '8',
+        category: '貴賓室權限',
+        title: '第 4 程：東京羽田（HND）T3｜長榮 BR189（商務艙 D）',
+        timeInfo: '6/26 10:50',
+        status: '可使用',
+        details: '轉機時憑長榮商務艙登機證使用羽田 T3 全日空（ANA）貴賓室。',
+        updatedAt: '2026-12-13'
+      },
+      {
+        id: '9',
+        category: '龍騰卡指引',
+        title: '哥本哈根機場（CPH）｜Aspire Lounge（6/13 飛米蘭 SK687 前）',
+        timeInfo: '每日 06:00 – 22:00',
+        status: '龍騰卡備案',
+        details: '• 位置與動線：位於第 2 航廈（T2）申根區內，靠近 A 登機門與 B 登機門之間（La Place 餐廳對面上二樓）。T2 與 T3 安檢後管制區內部相通，過安檢後「切勿通過護照查驗（Passport Control）」，直接往 Gates A / B 方向步行約 5–8 分鐘。\n• 排除項目：T3 的 Pearl Lounge 位於非申根區（C26–C28 登機門），飛往米蘭無法進入。\n• 注意事項：12:00–16:00 為尖峰時段，人多時可能暫停龍騰卡入場。',
+        updatedAt: '2026-12-13'
+      },
+      {
+        id: '10',
+        category: '龍騰卡指引',
+        title: '米蘭馬班塞機場（MXP）｜Monteverdi Classic Lounge（6/25 飛 CPH 前）',
+        timeInfo: '每日 06:00 – 21:30',
+        status: '龍騰卡備案',
+        details: '• 位置與動線：位於第 1 航廈（T1）申根區內（Boarding Area A），過安檢後往 A01–A10 登機門走廊搭手扶梯上樓。\n• 排除項目：Montale、Pergolesi、Gae Aulenti 等貴賓室皆位於非申根區（Boarding Area B，護照查驗後），飛往哥本哈根不會經過此區。\n• 省點數小撇步：報到會領到兩段登機證（SK684 豪經艙 + SK983 長程商務艙），進貴賓室時先出示後段 SK983 商務艙登機證詢問能否免費入場；若被拒再刷龍騰卡 QR Code。',
+        updatedAt: '2026-12-13'
+      },
+      {
+        id: '11',
+        category: '選位與訂位',
+        title: '雙訂位代號（PNR）分開管理與選位・DragonPass 檢查',
+        timeInfo: '出發前完成',
+        status: '待辦事項',
+        details: '• 選位收費原則：SAS 部分商務艙票種提前指定特定座位可能需付費；長榮商務艙（D 艙）預先選位與預選餐點完全免費。\n• 北歐航空（SK 航段）：至 SAS 官網「My Bookings」輸入 SAS 6 碼訂位代號，確認 Z 艙選位規定。\n• 長榮航空（BR 航段）：向開票旅行社索取長榮 6 碼訂位代號，至長榮官網「行程管理」免費預選座位與餐點。\n• 龍騰卡檢查：出發前開啟 DragonPass App 登入信用卡卡號，確認可用點數與兩間貴賓室狀態（單次通常限時 2 小時）。',
+        updatedAt: '2026-12-13'
+      }
+    ];
+
+    let allItems = [...DEFAULT_ITEMS];
+    let allComments = [];
+    let currentCategory = 'ALL';
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function getBadgeStyle(status) {
+      if (!status) return 'bg-slate-100 text-slate-700';
+      if (status.includes('可使用') || status.includes('直掛') || status.includes('已確認')) return 'bg-emerald-100 text-emerald-800 border border-emerald-200';
+      if (status.includes('不可用') || status.includes('受限')) return 'bg-rose-100 text-rose-800 border border-rose-200';
+      if (status.includes('龍騰卡') || status.includes('確認') || status.includes('待辦')) return 'bg-amber-100 text-amber-800 border border-amber-200';
+      return 'bg-blue-100 text-blue-800 border border-blue-200';
+    }
+
+    document.querySelectorAll('.cat-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.cat-btn').forEach(b => {
+          b.classList.remove('bg-slate-900', 'text-white');
+          b.classList.add('bg-slate-100', 'text-slate-700');
+        });
+        btn.classList.remove('bg-slate-100', 'text-slate-700');
+        btn.classList.add('bg-slate-900', 'text-white');
+        currentCategory = btn.dataset.cat;
+        renderItems();
+      });
+    });
+
+    async function fetchData() {
+      const statusText = document.getElementById('syncStatusText');
+      const banner = document.getElementById('cloudNoticeBanner');
+      const seedBtn = document.getElementById('seedCloudBtn');
+      statusText.textContent = '⏳ 正在與 Google 雲端試算表同步中...';
+
+      try {
+        const res = await fetch(GAS_API_URL);
+        const data = await res.json();
+        if (data.status === 'success') {
+          allComments = data.comments || [];
+          renderComments();
+
+          if (data.items && data.items.length > 0) {
+            allItems = data.items;
+            banner.classList.add('hidden');
+            seedBtn.classList.add('hidden');
+            statusText.textContent = `✅ 已與 Google Sheets 雲端同步（共 ${allItems.length} 筆事項、${allComments.length} 則留言）`;
+          } else {
+            allItems = [...DEFAULT_ITEMS];
+            banner.classList.remove('hidden');
+            seedBtn.classList.remove('hidden');
+            statusText.textContent = '📋 目前顯示內建完整清單（Google Sheets 尚無資料，可點擊右方按鈕同步）';
+          }
+          renderItems();
+        }
+      } catch (err) {
+        console.error(err);
+        allItems = [...DEFAULT_ITEMS];
+        renderItems();
+        statusText.textContent = '⚠️ 雲端連線異常（已先顯示內建完整清單，請確認 GAS 權限設為「所有人」）';
+      }
+    }
+
+    async function seedDefaultToCloud() {
+      const statusText = document.getElementById('syncStatusText');
+      const banner = document.getElementById('cloudNoticeBanner');
+      const seedBtn = document.getElementById('seedCloudBtn');
+
+      seedBtn.disabled = true;
+      seedBtn.textContent = '寫入中...';
+      statusText.textContent = '⏳ 正在將 11 筆預設資料寫入 Google Sheets，請稍候約 5–10 秒...';
+
+      try {
+        for (const item of DEFAULT_ITEMS) {
+          await fetch(GAS_API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'addItem',
+              category: item.category,
+              status: item.status,
+              title: item.title,
+              timeInfo: item.timeInfo,
+              details: item.details
+            })
+          });
+        }
+        banner.classList.add('hidden');
+        seedBtn.classList.add('hidden');
+        await fetchData();
+      } catch (err) {
+        alert('寫入雲端失敗，請確認 GAS 部署權限是否為「所有人」。');
+        seedBtn.disabled = false;
+        seedBtn.textContent = '⬆️ 同步預設資料至雲端';
+      }
+    }
+
+    function renderItems() {
+      const container = document.getElementById('itemsContainer');
+      const keyword = document.getElementById('searchInput').value.trim().toLowerCase();
+
+      const filtered = allItems.filter(item => {
+        const matchCat = currentCategory === 'ALL' || item.category === currentCategory;
+        const matchKey = !keyword ||
+          String(item.title).toLowerCase().includes(keyword) ||
+          String(item.details).toLowerCase().includes(keyword) ||
+          String(item.timeInfo).toLowerCase().includes(keyword);
+        return matchCat && matchKey;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="col-span-full text-center py-8 text-slate-400 text-sm">找不到符合條件的事項</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(item => `
+        <article class="bg-white rounded-xl p-5 shadow-sm border border-slate-200 flex flex-col justify-between hover:border-slate-300 transition">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="text-xs font-semibold text-slate-500 bg-slate-100 px-2.5 py-0.5 rounded">${escapeHtml(item.category)}</span>
+              <span class="text-xs font-bold px-2.5 py-0.5 rounded-full ${getBadgeStyle(String(item.status))}">${escapeHtml(item.status)}</span>
+            </div>
+            <h3 class="text-base font-bold text-slate-900 leading-snug mb-1">${escapeHtml(item.title)}</h3>
+            ${item.timeInfo && item.timeInfo !== '-' ? `<p class="text-xs text-blue-600 font-medium mb-3">🕒 ${escapeHtml(item.timeInfo)}</p>` : '<div class="mb-2"></div>'}
+            <p class="text-sm text-slate-600 leading-relaxed whitespace-pre-line">${escapeHtml(item.details)}</p>
+          </div>
+          <div class="mt-4 pt-2 border-t border-slate-100 flex justify-between items-center text-[11px] text-slate-400">
+            <span>編號 #${escapeHtml(item.id)}</span>
+            <span>更新：${escapeHtml(item.updatedAt || '-')}</span>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    function renderComments() {
+      const container = document.getElementById('commentsContainer');
+      if (allComments.length === 0) {
+        container.innerHTML = `<p class="text-center text-sm text-slate-400 py-4">目前尚無討論留言，歡迎在上方留下第一則備註！</p>`;
+        return;
+      }
+      container.innerHTML = allComments.map(c => `
+        <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/60">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+            <div class="flex items-center gap-2">
+              <span class="font-bold text-sm text-slate-900">${escapeHtml(c.author)}</span>
+              <span class="text-xs bg-indigo-50 text-indigo-700 border border-indigo-200 px-2 py-0.5 rounded">${escapeHtml(c.topic)}</span>
+            </div>
+            <span class="text-xs text-slate-400">${escapeHtml(c.timestamp)}</span>
+          </div>
+          <p class="text-sm text-slate-700 whitespace-pre-line leading-relaxed">${escapeHtml(c.content)}</p>
+        </div>
+      `).join('');
+    }
+
+    async function submitNewItem(e) {
+      e.preventDefault();
+      const btn = document.getElementById('itemSubmitBtn');
+      btn.disabled = true;
+      btn.textContent = '同步中...';
+
+      const payload = {
+        action: 'addItem',
+        category: document.getElementById('itemCategory').value,
+        status: document.getElementById('itemStatus').value,
+        title: document.getElementById('itemTitle').value,
+        timeInfo: document.getElementById('itemTime').value,
+        details: document.getElementById('itemDetails').value
+      };
+
+      try {
+        await fetch(GAS_API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        document.getElementById('addItemForm').reset();
+        toggleModal('addItemModal');
+        await fetchData();
+      } catch (err) {
+        alert('寫入失敗，請檢查網路或 GAS 部署設定');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '儲存並同步';
+      }
+    }
+
+    async function submitComment(e) {
+      e.preventDefault();
+      const btn = document.getElementById('commentSubmitBtn');
+      btn.disabled = true;
+      btn.textContent = '傳送中...';
+
+      const payload = {
+        action: 'addComment',
+        author: document.getElementById('commentAuthor').value,
+        topic: document.getElementById('commentTopic').value,
+        content: document.getElementById('commentContent').value
+      };
+
+      try {
+        await fetch(GAS_API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        document.getElementById('commentContent').value = '';
+        await fetchData();
+      } catch (err) {
+        alert('留言送出失敗，請檢查網路或 GAS 部署設定');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '送出討論留言';
+      }
+    }
+
+    function toggleModal(id) {
+      const el = document.getElementById(id);
+      el.classList.toggle('hidden');
+      el.classList.toggle('flex');
+    }
+
+    // 先立刻渲染內建清單，同時背景向 Google Sheets 同步
+    renderItems();
+    fetchData();
+  </script>
+</body>
+</html>
