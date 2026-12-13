@@ -8,6 +8,7 @@
   <style>
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif; background-color: #f8fafc; }
     .whitespace-pre-line { white-space: pre-line; }
+    .hidden { display: none; } /* Tailwind CDN 載入失敗時，仍能隱藏彈窗 */
   </style>
 </head>
 <body class="text-slate-800 pb-16">
@@ -24,7 +25,7 @@
       </div>
       <div class="flex flex-wrap items-center gap-2">
         <button id="seedCloudBtn" onclick="seedDefaultToCloud()" class="hidden bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold px-3 py-2 rounded-lg transition shadow cursor-pointer">
-          ⬆️ 同步最新 16 筆資料至雲端
+          ⬆️ 寫入內建清單（13 筆）至雲端
         </button>
         <button onclick="fetchData()" class="bg-slate-700 hover:bg-slate-600 text-xs px-3 py-2 rounded-lg transition flex items-center gap-1 cursor-pointer">
           🔄 重新整理
@@ -41,8 +42,8 @@
     <!-- 雲端狀態提示橫幅 -->
     <div id="cloudNoticeBanner" class="hidden bg-amber-50 border border-amber-200 text-amber-900 px-4 py-3 rounded-xl text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       <div id="cloudNoticeText">
-        <span class="font-bold">💡 偵測到 Google Sheets 尚未寫入資料或尚有新增項目未同步：</span>
-        目前已先為您載入最新完整清單（共 16 筆，含 CPH 80 分鐘轉機與退稅攻略），點擊右側按鈕即可同步寫入您的 Google 試算表。
+        <span class="font-bold">💡 Google 試算表目前沒有事項資料：</span>
+        目前已先為您載入去重精簡後的完整清單（共 13 筆，無重複敘述），點擊右側按鈕即可同步寫入您的 Google 試算表。
       </div>
       <button id="bannerSeedBtn" onclick="seedDefaultToCloud()" class="shrink-0 bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold px-4 py-2 rounded-lg transition cursor-pointer">
         一鍵同步至 Google Sheets
@@ -170,7 +171,7 @@
   <script>
     const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbzNodp2qN6PR_4xcWHIx0cU49DkqoaX5EtYj0s4qQKcoOsJlkH88FM-EmuRqL2_SQ46/exec';
 
-    // 內建完整 16 筆資料（含原 11 筆 + 新增 MXP→CPH→HND 轉機與退稅重點 5 筆）
+    // 去重精簡版（13 筆獨立不重複項目）
     const DEFAULT_ITEMS = [
       {
         id: '1',
@@ -178,7 +179,7 @@
         title: '去程行李（6/11 松山 TSA → 羽田 HND → 哥本哈根 CPH）',
         timeInfo: '6/11 16:20 出發',
         status: '需現場確認',
-        details: '• 開票性質：全航段開在北歐航空（117 開頭）同一組 13 碼電子機票號碼下，屬於單一聯程機票（Single Ticket），享有完整轉機保障。\n• 羽田跨夜停留 14 小時 45 分（超過 12 小時），部分地勤系統需先提領行李。\n• 建議做法：6/11 在松山機場報到時，向長榮櫃檯確認能否直接過夜直掛至哥本哈根；若打算入境東京住宿，也可主動請櫃檯先掛到羽田（HND）方便取用過夜物品。',
+        details: '• 票務性質：全航段開在北歐航空（117 開頭）同一組 13 碼電子機票號碼下，屬於單一聯程機票，享有完整轉機保障。\n• 過夜轉機規則：羽田跨夜停留 14 小時 45 分（超過 12 小時），部分地勤系統需先提領行李。\n• 建議做法：6/11 松山報到時向長榮櫃檯確認能否過夜直掛至 CPH；若打算入境東京住宿，可主動請櫃檯先掛到羽田（HND）方便取用過夜物品。',
         updatedAt: '2026-12-13'
       },
       {
@@ -187,38 +188,29 @@
         title: '回程行李（6/25 米蘭 MXP → 哥本哈根 CPH → 羽田 HND → 松山 TSA）',
         timeInfo: '6/25 09:20 出發',
         status: '可直接直掛',
-        details: '• MXP T1 報到時務必確認行李條最終目的地印有 TSA（至少至 HND），避免在 CPH 80 分鐘轉機時需入境領行李。\n• 切勿在米蘭辦理退稅：歐盟最終離境點為哥本哈根（CPH），米蘭海關與退稅櫃檯（Global Blue / Planet）看到聯程登機證最終飛往非歐盟區會拒收。\n• 6/26 早上抵達羽田 T3 後免入境日本，直接走「國際線轉機（International Transfer）」安檢通道前往貴賓室與登機門。',
+        details: '• MXP T1 報到：務必確認行李條最終目的地印有 TSA（至少至 HND），避免在 CPH 80 分鐘轉機時需入境領行李。\n• 羽田 T3 轉機：6/26 早上抵達羽田 T3 後免入境日本，直接走「國際線轉機（International Transfer）」安檢通道前往貴賓室與登機門。',
         updatedAt: '2026-12-13'
       },
       {
         id: '3',
         category: '轉機與退稅',
-        title: '第二站：哥本哈根機場（CPH）80 分鐘極限轉機動線與時間拆解',
+        title: '哥本哈根機場（CPH）80 分鐘極限轉機動線與時間拆解',
         timeInfo: '6/25 轉機僅 1h 20m',
         status: '緊湊轉機',
-        details: '• 原則：不入境、不離管制區。\n• 下機與航廈步行（約 15–20 分鐘）：下機後跟著「C Gates / Non-Schengen / Transfers」指標快走前往 C 區（切勿在申根區 A/B 登機門或 Aspire Lounge 停留）。\n• C 區出境護照查驗（約 15–30 分鐘）：中午至下午初段為飛往亞洲與北美長程線離境尖峰，非歐盟護照人工查驗常需排隊。\n• 長程線提早登機（起飛前 40–45 分鐘）：飛往 HND 的廣體客機（A350）登機門通常位於 C26–C39，起飛前 15–20 分鐘關閉艙門。',
+        details: '• 核心原則：不入境、不離管制區。\n• 下機與步行（15–20 分鐘）：下機後跟著「C Gates / Non-Schengen / Transfers」指標快走前往 C 區（切勿在申根區 A/B 登機門或 Aspire Lounge 停留）。\n• C 區出境護照查驗（15–30 分鐘）：中午至下午初段為飛往亞洲與北美長程線離境尖峰，非歐盟護照人工查驗常需排隊。\n• 長程線登機（起飛前 40–45 分鐘）：飛往 HND 的 A350 廣體客機登機門通常位於 C26–C39，起飛前 15–20 分鐘關閉艙門。',
         updatedAt: '2026-12-13'
       },
       {
         id: '4',
         category: '轉機與退稅',
-        title: '義大利購物退稅提醒（一）：為什麼不建議在 CPH 走出管制區退稅？',
-        timeInfo: '6/25 CPH 轉機時',
+        title: '義大利購物退稅規範、風險與備案（MXP → CPH → HND）',
+        timeInfo: '6/25 離境歐盟前',
         status: '高風險勿出關',
-        details: '• 海關位置限制：CPH 負責驗證非丹麥／瑞典稅單（如義大利稅單）的丹麥海關辦公室（Customs）位於「管制區外（安檢前，T2 與 T3 交界出發大廳）」，且無電子自動驗證機，必須人工蓋實體章。\n• 錯過班機風險極高：80 分鐘扣除下機與登機時間後僅剩約 15–25 分鐘；若走出管制區排隊蓋章，再重新過 T2/T3 中央安檢（含 CPH Express 快速通道）與 C 區護照查驗，至少需 60–90 分鐘以上，極可能趕不上飛往 HND 的航班。',
+        details: '• 驗證地點：原則上在最後離開歐盟的機場（CPH）辦理；行李直掛的退稅品，交運前先向 MXP 海關確認能否在米蘭驗證。\n• 勿走出 CPH 管制區退稅：CPH 驗證義大利稅單的丹麥海關位於管制區外（T2/T3 交界出發大廳）且無電子自動機；出關蓋章再重過中央安檢（含 CPH Express）與 C 區護照查驗需 60–90 分鐘以上，80 分鐘轉機極可能趕不上飛機。\n• 管制區內碰運氣：高單價退稅品勿托運（放入手提箱、全新未拆封並備妥稅單與收據）；通過 C 區護照查驗後可順路詢問查驗口旁海關或 Transfer Center 能否協助蓋章，一旦見排隊應立即放棄以保住班機。\n• 備案與退稅方式：若退稅金額極高超過改票成本，唯一穩妥做法是改搭前一晚班機飛 CPH（轉機拉長至 3 小時以上）；成功蓋章建議選「退回信用卡」，避免退現金僅發放丹麥克朗（DKK）產生雙重匯差。',
         updatedAt: '2026-12-13'
       },
       {
         id: '5',
-        category: '轉機與退稅',
-        title: '義大利購物退稅提醒（二）：退稅品處理、管制區內碰運氣與備案',
-        timeInfo: '出發與打包前注意',
-        status: '重要策略',
-        details: '• 高單價退稅品勿托運：行李直掛後轉機時無法領出給海關查驗，可隨身攜帶的精品配件應全數放入手提登機箱，保持全新未拆封並備妥實體退稅單與原始收據。\n• 管制區內碰運氣（僅限有餘裕且無排隊時）：通過 C 區出境護照查驗後，可順路詢問 C 區護照查驗口旁的海關執勤人員或 Transfer Center 服務台能否在管制區內協助蓋章；一旦看到排隊或需等待，應立即放棄以保住班機。\n• 若退稅金額極高（超過改票成本）：唯一穩妥做法是將 MXP → CPH 改為前一晚班機（拉長 CPH 轉機時間至 3 小時以上），隔天於出發大廳找海關蓋章後再過安檢出境。\n• 退稅方式選擇：若成功蓋章建議選「退回信用卡」，避免現場退現金僅發放丹麥克朗（DKK）產生雙重匯差與手續費。',
-        updatedAt: '2026-12-13'
-      },
-      {
-        id: '6',
         category: '貴賓室權限',
         title: '第 1 程：台北松山（TSA）T1｜長榮 BR190（商務艙 D）',
         timeInfo: '6/11 16:20',
@@ -227,7 +219,7 @@
         updatedAt: '2026-12-13'
       },
       {
-        id: '7',
+        id: '6',
         category: '貴賓室權限',
         title: '第 2 程：東京羽田（HND）T3｜北歐 SK984（商務艙 Z）',
         timeInfo: '6/12 11:05',
@@ -236,34 +228,34 @@
         updatedAt: '2026-12-13'
       },
       {
-        id: '8',
+        id: '7',
         category: '貴賓室權限',
         title: '第 2 程：哥本哈根（CPH）T3｜北歐 SK687（豪經艙 Z）',
         timeInfo: '6/13 17:00',
         status: '高機率不可用',
-        details: '停留 23h30m 屬「隔日出發」，不適用當日轉機規則；建議改用龍騰卡貴賓室（T2 申根區 Aspire Lounge）。',
+        details: '停留 23h30m 屬「隔日出發」，不適用當日轉機規則；建議改用龍騰卡貴賓室（詳見「龍騰卡指引」卡片）。',
+        updatedAt: '2026-12-13'
+      },
+      {
+        id: '8',
+        category: '貴賓室權限',
+        title: '第 3 程：米蘭馬班塞（MXP）T1｜北歐 SK684（豪經艙 Z）',
+        timeInfo: '6/25 09:20',
+        status: '可能受限',
+        details: 'MXP 為第三方合約貴賓室，通常只認「當段登機證印有 Business」；進場時先出示後段 SK983 商務艙登機證爭取免費入場，若被拒再刷龍騰卡。',
         updatedAt: '2026-12-13'
       },
       {
         id: '9',
         category: '貴賓室權限',
-        title: '第 3 程：米蘭馬班塞（MXP）T1｜北歐 SK684（豪經艙 Z）',
-        timeInfo: '6/25 09:20',
-        status: '可能受限',
-        details: 'MXP 為第三方合約貴賓室，通常只認「當段登機證印有 Business」；建議先出示後段 SK983 商務艙登機證爭取免費入場，若被拒再備妥龍騰卡。',
+        title: '第 3 程：哥本哈根（CPH）T3｜北歐 SK983（商務艙 Z）',
+        timeInfo: '6/25 12:45（轉機 80m）',
+        status: '可使用',
+        details: '當日轉機（1h20m）銜接長程商務艙，通過 C 區護照查驗後可直接進入非申根區的 SAS Lounge（或龍騰卡 Pearl Lounge 快閃）；若時間不足請直奔 C26–C39 登機門。',
         updatedAt: '2026-12-13'
       },
       {
         id: '10',
-        category: '貴賓室權限',
-        title: '第 3 程：哥本哈根（CPH）T3｜北歐 SK983（商務艙 Z）',
-        timeInfo: '6/25 12:45（轉機 80m）',
-        status: '可使用',
-        details: '當日轉機（1h20m）銜接長程商務艙，通過 C 區護照查驗後可直接進入非申根區的 SAS Lounge（或龍騰卡 Pearl Lounge 快閃，若時間不足請直奔 C26–C39 登機門）。',
-        updatedAt: '2026-12-13'
-      },
-      {
-        id: '11',
         category: '貴賓室權限',
         title: '第 4 程：東京羽田（HND）T3｜長榮 BR189（商務艙 D）',
         timeInfo: '6/26 10:50',
@@ -272,48 +264,30 @@
         updatedAt: '2026-12-13'
       },
       {
+        id: '11',
+        category: '龍騰卡指引',
+        title: '哥本哈根機場（CPH）｜申根區 Aspire 與非申根區 Pearl 貴賓室',
+        timeInfo: '依航段分區使用',
+        status: '龍騰卡備案',
+        details: '• 6/13 飛米蘭（申根區）→ Aspire Lounge：位於 T2 申根區內，靠近 A 與 B 登機門之間（La Place 餐廳對面上二樓，06:00–22:00）。T2 與 T3 安檢後相通，切勿過護照查驗，往 Gates A/B 步行約 5–8 分鐘；12:00–16:00 尖峰時段可能暫停入場。\n• 6/25 飛東京（非申根區）→ Pearl Lounge：通過 C 區護照查驗後，近 C26–C28 登機門搭電梯上樓（07:30–20:00，限時 3 小時）。僅限過完查驗後距離登機還有 15–20 分鐘以上時快閃使用（6/13 飛米蘭在申根區無法進入此間）。',
+        updatedAt: '2026-12-13'
+      },
+      {
         id: '12',
         category: '龍騰卡指引',
-        title: '哥本哈根機場（CPH）｜Aspire Lounge（申根區，6/13 飛米蘭前）',
-        timeInfo: '每日 06:00 – 22:00',
+        title: '米蘭馬班塞機場（MXP）T1｜Monteverdi 與非申根區貴賓室',
+        timeInfo: '6/25 飛 CPH 適用申根區',
         status: '龍騰卡備案',
-        details: '• 適用航段：僅供飛往歐洲申根國家航班使用（6/13 飛米蘭 SK687 適用；6/25 回程飛東京不適用）。\n• 位置與動線：位於第 2 航廈（T2）申根區內，靠近 A 登機門與 B 登機門之間（La Place 餐廳對面上二樓）。T2 與 T3 安檢後管制區相通，過安檢後「切勿通過護照查驗」，往 Gates A / B 步行約 5–8 分鐘。\n• 注意事項：12:00–16:00 為尖峰時段，人多時可能暫停龍騰卡入場。',
+        details: '• 本趟適用（申根區 Boarding Area A）→ Monteverdi Classic Lounge：過安檢後往 A01–A10 登機門走廊搭手扶梯上樓（06:00–21:30，限時 2 小時，切勿誤入非申根區護照查驗）。\n• 參考備註（他日從 MXP T1 直飛非申根區 Boarding Area B 適用，皆限時 2 小時）：Montale Exclusive（近 B50–B59，06:00–22:00）、Pergolesi Classic（近 B71–B83，05:30–22:00）、Gae Aulenti Premium（近 B50–B58，05:30–22:00，需另付 10 歐元）。',
         updatedAt: '2026-12-13'
       },
       {
         id: '13',
-        category: '龍騰卡指引',
-        title: '哥本哈根機場（CPH）｜Pearl Lounge（非申根區，6/25 飛東京快閃備案）',
-        timeInfo: '每日 07:30 – 20:00',
-        status: '龍騰卡備案',
-        details: '• 位置與規定：通過 C 區護照查驗後，近 C26–C28 登機門搭電梯上樓；扣 1 次免費額度（限時 3 小時，營業時間依航班季節調整）。\n• 使用建議：此趟商務艙可直接進 SAS Lounge，若改用 Pearl Lounge 僅限過完護照查驗後距離登機還有 15–20 分鐘以上時快閃使用；若已接近登機時間，請直接前往登機門（6/13 飛米蘭在申根區無法進入此間）。',
-        updatedAt: '2026-12-13'
-      },
-      {
-        id: '14',
-        category: '龍騰卡指引',
-        title: '米蘭馬班塞機場（MXP）T1｜Monteverdi Classic Lounge（6/25 飛 CPH 前）',
-        timeInfo: '每日 06:00 – 21:30',
-        status: '龍騰卡備案',
-        details: '• 位置與動線：位於第 1 航廈（T1）申根區內（Boarding Area A），過安檢後往 A01–A10 登機門走廊搭手扶梯上樓（切勿誤入非申根區護照查驗）。\n• 規定與省點數技巧：扣 1 次免費額度，每次限時 2 小時。報到會領到兩段登機證（SK684 豪經艙 + SK983 長程商務艙），進貴賓室時先出示後段 SK983 商務艙登機證詢問能否免費入場；若被拒再刷龍騰卡 QR Code。',
-        updatedAt: '2026-12-13'
-      },
-      {
-        id: '15',
-        category: '龍騰卡指引',
-        title: '米蘭馬班塞機場（MXP）T1｜非申根區貴賓室備註（他日直飛非申根適用）',
-        timeInfo: '參考備註（此趟不經過）',
-        status: '備註參考',
-        details: '此趟 6/25 飛往哥本哈根屬於申根區內航班，不會經過 Boarding Area B（護照查驗後）；若他日從 MXP T1 直飛非申根區，可用以下龍騰卡合作貴賓室（皆扣 1 次額度、限時 2 小時）：\n• Montale Exclusive Lounge：近 B50–B59 登機門（06:00–22:00）。\n• Pergolesi Classic Lounge：近 B71–B83 登機門（05:30–22:00）。\n• Gae Aulenti Premium Lounge：近 B50–B58 登機門（05:30–22:00，需另付 10 歐元）。',
-        updatedAt: '2026-12-13'
-      },
-      {
-        id: '16',
         category: '選位與訂位',
-        title: '出發前通用檢查清單（雙 PNR 訂位、DragonPass 與退稅文件）',
+        title: '出發前通用檢查清單（雙 PNR 訂位選位與 DragonPass 核對）',
         timeInfo: '出發前完成',
         status: '待辦事項',
-        details: '• 雙訂位代號管理：SAS（SK 航段）至 SAS 官網「My Bookings」確認 Z 艙選位規定（部分商務艙提前選位可能需付費）；長榮（BR 航段）向旅行社索取長榮 6 碼代號至官網免費預選座位與餐點。\n• 龍騰出行 APP 檢查：確認電子卡姓名與護照英文拼音完全一致、可用點數充足，並備妥 QR Code。\n• 報到與退稅文件：MXP T1 報到時確認托運行李條終點印有 TSA/HND；若有隨身退稅品，保持全新未拆封並將實體退稅單與原始收據集中放置。',
+        details: '• 北歐航空（SK 航段）：至 SAS 官網「My Bookings」輸入 SAS 6 碼訂位代號，確認 Z 艙選位規定（部分商務艙提前指定特定座位可能需付費）。\n• 長榮航空（BR 航段）：向旅行社索取長榮 6 碼訂位代號，至長榮官網「行程管理」免費預選座位與餐點。\n• 龍騰出行 APP 檢查：確認電子卡姓名與護照英文拼音完全一致、可用點數充足，並備妥 QR Code。',
         updatedAt: '2026-12-13'
       }
     ];
@@ -332,11 +306,17 @@
         .replace(/'/g, '&#039;');
     }
 
+    // Sheets 可能把日期轉成 ISO 字串，統一以台北時間顯示
+    function formatTime(value) {
+      if (!/^\d{4}-\d{2}-\d{2}T/.test(String(value))) return value;
+      return new Date(value).toLocaleString('zh-TW', { timeZone: 'Asia/Taipei', hour12: false });
+    }
+
     function getBadgeStyle(status) {
       if (!status) return 'bg-slate-100 text-slate-700';
+      if (/不可|無法|受限|高風險/.test(status)) return 'bg-rose-100 text-rose-800 border border-rose-200';
       if (status.includes('可使用') || status.includes('直掛') || status.includes('已確認')) return 'bg-emerald-100 text-emerald-800 border border-emerald-200';
-      if (status.includes('不可用') || status.includes('受限') || status.includes('高風險')) return 'bg-rose-100 text-rose-800 border border-rose-200';
-      if (status.includes('龍騰卡') || status.includes('確認') || status.includes('待辦') || status.includes('緊湊') || status.includes('策略')) return 'bg-amber-100 text-amber-800 border border-amber-200';
+      if (status.includes('龍騰卡') || status.includes('確認') || status.includes('待辦') || status.includes('緊湊')) return 'bg-amber-100 text-amber-800 border border-amber-200';
       return 'bg-blue-100 text-blue-800 border border-blue-200';
     }
 
@@ -353,83 +333,108 @@
       });
     });
 
+    const CACHE_KEY = 'sas-board-cache-v1';
+
+    let passcode = '';
+    let canEdit = false;   // 只有即時雲端資料才能編輯、刪除
+    let editingId = null;
+
+    function getPasscode() {
+      try { passcode = passcode || sessionStorage.getItem('sas-passcode') || ''; } catch (e) {}
+      passcode = passcode || (prompt('請輸入通關密碼') || '').trim();
+      if (!passcode) throw new Error('未輸入密碼');
+      try { sessionStorage.setItem('sas-passcode', passcode); } catch (e) {}
+      return passcode;
+    }
+
+    async function getCloud() {
+      const res = await fetch(GAS_API_URL, { cache: 'no-store' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      if (data.status !== 'success') throw new Error(data.message || 'GAS 回傳失敗');
+      return data;
+    }
+
+    async function postCloud(payload) {
+      const res = await fetch(GAS_API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ ...payload, passcode: getPasscode() })
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const text = (await res.text()).trim();
+      if (text.startsWith('<')) throw new Error('GAS 回傳錯誤頁面');
+      let data = null;
+      try { data = JSON.parse(text); } catch (e) { /* 純文字回應視為成功 */ }
+      if (data && data.status === 'error') {
+        if (data.message === 'unauthorized') {
+          passcode = '';
+          try { sessionStorage.removeItem('sas-passcode'); } catch (e) {}
+          alert('通關密碼錯誤或尚未設定，資料沒有寫入。');
+        }
+        throw new Error(data.message || '寫入失敗');
+      }
+    }
+
+    function showData(data) {
+      const hasItems = Array.isArray(data.items) && data.items.length > 0;
+      allItems = hasItems ? data.items : [...DEFAULT_ITEMS];
+      allComments = data.comments || [];
+      document.getElementById('cloudNoticeBanner').classList.toggle('hidden', hasItems);
+      document.getElementById('seedCloudBtn').classList.toggle('hidden', hasItems);
+      renderItems();
+      renderComments();
+    }
+
     async function fetchData() {
       const statusText = document.getElementById('syncStatusText');
-      const banner = document.getElementById('cloudNoticeBanner');
-      const seedBtn = document.getElementById('seedCloudBtn');
       statusText.textContent = '⏳ 正在與 Google 雲端試算表同步中...';
-
       try {
-        const res = await fetch(GAS_API_URL);
-        const data = await res.json();
-        if (data.status === 'success') {
-          allComments = data.comments || [];
-          renderComments();
-
-          if (data.items && data.items.length >= DEFAULT_ITEMS.length) {
-            allItems = data.items;
-            banner.classList.add('hidden');
-            seedBtn.classList.add('hidden');
-            statusText.textContent = `✅ 已與 Google Sheets 雲端同步（共 ${allItems.length} 筆事項、${allComments.length} 則留言）`;
-          } else if (data.items && data.items.length > 0) {
-            // 若雲端只有舊版資料（少於 16 筆），顯示最新 16 筆並提示可同步更新至雲端
-            allItems = [...DEFAULT_ITEMS];
-            banner.classList.remove('hidden');
-            seedBtn.classList.remove('hidden');
-            document.getElementById('cloudNoticeText').innerHTML = `<span class="font-bold">🆕 已整合最新「CPH 轉機與義大利退稅」重點（共 16 筆）：</span>Google 試算表目前僅有舊版 ${data.items.length} 筆資料，點擊右側按鈕可將最新完整 16 筆清單同步至雲端。`;
-            statusText.textContent = `📋 已載入最新 16 筆完整清單（雲端目前為舊版 ${data.items.length} 筆，可點擊右方同步更新）`;
-          } else {
-            allItems = [...DEFAULT_ITEMS];
-            banner.classList.remove('hidden');
-            seedBtn.classList.remove('hidden');
-            statusText.textContent = '📋 目前顯示內建最新 16 筆清單（Google Sheets 尚無資料，可點擊右方按鈕同步）';
-          }
-          renderItems();
-        }
+        const data = await getCloud();
+        canEdit = (data.items || []).length > 0;
+        showData(data);
+        try {
+          localStorage.setItem(CACHE_KEY, JSON.stringify({ savedAt: new Date().toISOString(), items: data.items, comments: data.comments }));
+        } catch (e) { /* 無法快取時略過 */ }
+        statusText.textContent = `✅ 已同步（雲端事項 ${(data.items || []).length} 筆、留言 ${allComments.length} 則）`;
       } catch (err) {
         console.error(err);
-        allItems = [...DEFAULT_ITEMS];
-        renderItems();
-        statusText.textContent = '⚠️ 雲端連線異常（已先顯示內建最新 16 筆清單，請確認 GAS 權限設為「所有人」）';
+        canEdit = false;
+        let cache = null;
+        try { cache = JSON.parse(localStorage.getItem(CACHE_KEY)); } catch (e) { /* 忽略 */ }
+        if (cache) {
+          showData(cache);
+          statusText.textContent = `⚠️ 連線失敗，顯示 ${formatTime(cache.savedAt)} 的離線備份`;
+        } else {
+          renderItems();
+          statusText.textContent = '⚠️ 連線失敗，顯示網頁內建清單（可能不是最新）';
+        }
       }
     }
 
     async function seedDefaultToCloud() {
       const statusText = document.getElementById('syncStatusText');
-      const banner = document.getElementById('cloudNoticeBanner');
-      const seedBtn = document.getElementById('seedCloudBtn');
-      const bannerBtn = document.getElementById('bannerSeedBtn');
-
-      seedBtn.disabled = true;
-      bannerBtn.disabled = true;
-      seedBtn.textContent = '同步寫入中...';
-      bannerBtn.textContent = '同步寫入中...';
-      statusText.textContent = '⏳ 正在將最新 16 筆完整資料寫入 Google Sheets，請稍候約 8–12 秒...';
-
+      const buttons = [document.getElementById('seedCloudBtn'), document.getElementById('bannerSeedBtn')];
+      const labels = buttons.map(b => b.textContent);
+      buttons.forEach(b => { b.disabled = true; b.textContent = '同步寫入中...'; });
       try {
-        for (const item of DEFAULT_ITEMS) {
-          await fetch(GAS_API_URL, {
-            method: 'POST',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({
-              action: 'addItem',
-              category: item.category,
-              status: item.status,
-              title: item.title,
-              timeInfo: item.timeInfo,
-              details: item.details
-            })
-          });
+        // 寫入前再確認一次，避免他人已寫入而造成重複
+        const current = await getCloud();
+        if (current.items && current.items.length > 0) {
+          alert('雲端已有資料，未重複寫入。');
+        } else if (confirm(`確定寫入 ${DEFAULT_ITEMS.length} 筆內建事項到雲端？`)) {
+          for (const [i, item] of DEFAULT_ITEMS.entries()) {
+            statusText.textContent = `⏳ 寫入中 ${i + 1}/${DEFAULT_ITEMS.length}，請勿關閉頁面`;
+            const { id, updatedAt, ...fields } = item;
+            await postCloud({ action: 'addItem', ...fields });
+          }
         }
-        banner.classList.add('hidden');
-        seedBtn.classList.add('hidden');
-        await fetchData();
       } catch (err) {
-        alert('寫入雲端失敗，請確認 GAS 部署權限是否為「所有人」。');
-        seedBtn.disabled = false;
-        bannerBtn.disabled = false;
-        seedBtn.textContent = '⬆️ 同步最新 16 筆資料至雲端';
-        bannerBtn.textContent = '一鍵同步至 Google Sheets';
+        console.error(err);
+        alert('寫入中斷，請先到試算表檢查已寫入幾筆，清除後再重試。');
+      } finally {
+        buttons.forEach((b, i) => { b.disabled = false; b.textContent = labels[i]; });
+        await fetchData();
       }
     }
 
@@ -442,7 +447,8 @@
         const matchKey = !keyword ||
           String(item.title).toLowerCase().includes(keyword) ||
           String(item.details).toLowerCase().includes(keyword) ||
-          String(item.timeInfo).toLowerCase().includes(keyword);
+          String(item.timeInfo).toLowerCase().includes(keyword) ||
+          `${item.category} ${item.status}`.toLowerCase().includes(keyword);
         return matchCat && matchKey;
       });
 
@@ -464,7 +470,11 @@
           </div>
           <div class="mt-4 pt-2 border-t border-slate-100 flex justify-between items-center text-[11px] text-slate-400">
             <span>編號 #${escapeHtml(item.id)}</span>
-            <span>更新：${escapeHtml(item.updatedAt || '-')}</span>
+            ${canEdit ? `<span class="flex gap-3 text-xs">
+              <button data-act="edit" data-id="${escapeHtml(item.id)}" class="text-blue-600 cursor-pointer">編輯</button>
+              <button data-act="delete" data-id="${escapeHtml(item.id)}" class="text-rose-600 cursor-pointer">刪除</button>
+            </span>` : ''}
+            <span>更新：${escapeHtml(formatTime(item.updatedAt || '-'))}</span>
           </div>
         </article>
       `).join('');
@@ -483,7 +493,7 @@
               <span class="font-bold text-sm text-slate-900">${escapeHtml(c.author)}</span>
               <span class="text-xs bg-indigo-50 text-indigo-700 border border-indigo-200 px-2 py-0.5 rounded">${escapeHtml(c.topic)}</span>
             </div>
-            <span class="text-xs text-slate-400">${escapeHtml(c.timestamp)}</span>
+            <span class="text-xs text-slate-400">${escapeHtml(formatTime(c.timestamp))}</span>
           </div>
           <p class="text-sm text-slate-700 whitespace-pre-line leading-relaxed">${escapeHtml(c.content)}</p>
         </div>
@@ -497,7 +507,8 @@
       btn.textContent = '同步中...';
 
       const payload = {
-        action: 'addItem',
+        action: editingId ? 'updateItem' : 'addItem',
+        id: editingId,
         category: document.getElementById('itemCategory').value,
         status: document.getElementById('itemStatus').value,
         title: document.getElementById('itemTitle').value,
@@ -506,12 +517,7 @@
       };
 
       try {
-        await fetch(GAS_API_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(payload)
-        });
-        document.getElementById('addItemForm').reset();
+        await postCloud(payload);
         toggleModal('addItemModal');
         await fetchData();
       } catch (err) {
@@ -536,11 +542,7 @@
       };
 
       try {
-        await fetch(GAS_API_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(payload)
-        });
+        await postCloud(payload);
         document.getElementById('commentContent').value = '';
         await fetchData();
       } catch (err) {
@@ -555,7 +557,40 @@
       const el = document.getElementById(id);
       el.classList.toggle('hidden');
       el.classList.toggle('flex');
+      if (el.classList.contains('hidden')) {   // 關閉時回到新增模式
+        editingId = null;
+        document.getElementById('addItemForm').reset();
+        el.querySelector('h3').textContent = '＋ 新增查詢事項（同步至雲端）';
+      }
     }
+
+    document.getElementById('itemsContainer').addEventListener('click', async e => {
+      const btn = e.target.closest('button[data-act]');
+      if (!btn) return;
+      const item = allItems.find(x => String(x.id) === btn.dataset.id);
+      if (!item) return;
+      if (btn.dataset.act === 'edit') {
+        editingId = String(item.id);
+        const values = { itemCategory: item.category, itemStatus: item.status, itemTitle: item.title, itemTime: item.timeInfo, itemDetails: item.details };
+        Object.entries(values).forEach(([id, v]) => document.getElementById(id).value = v);
+        toggleModal('addItemModal');
+        document.querySelector('#addItemModal h3').textContent = '編輯事項';
+      } else if (confirm(`確定刪除「${item.title}」？`)) {
+        btn.disabled = true;
+        try {
+          await postCloud({ action: 'deleteItem', id: String(item.id) });
+          await fetchData();
+        } catch (err) {
+          btn.disabled = false;
+          alert('刪除失敗：' + err.message);
+        }
+      }
+    });
+
+    document.addEventListener('keydown', e => {
+      const modal = document.getElementById('addItemModal');
+      if (e.key === 'Escape' && !modal.classList.contains('hidden')) toggleModal('addItemModal');
+    });
 
     // 先立刻渲染內建清單，同時背景向 Google Sheets 同步
     renderItems();
